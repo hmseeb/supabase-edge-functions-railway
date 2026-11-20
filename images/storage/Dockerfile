@@ -1,4 +1,4 @@
-FROM supabase/storage-api:v1.60.4
+FROM supabase/storage-api:v1.89.12
 
 # The pinned upstream image has no Config.User and runs as root.
 RUN if command -v apk >/dev/null 2>&1; then \

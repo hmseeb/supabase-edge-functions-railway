@@ -1,4 +1,4 @@
-FROM envoyproxy/envoy:v1.39.0
+FROM envoyproxy/envoy:v1.39.6
 
 COPY boot/derive-keys.sh /usr/local/bin/derive-keys.sh
 COPY images/gateway/envoy.yaml /etc/envoy/envoy.yaml

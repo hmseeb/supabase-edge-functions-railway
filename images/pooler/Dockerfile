@@ -1,4 +1,4 @@
-FROM supabase/supavisor:2.9.5
+FROM supabase/supavisor:2.9.13
 
 USER root
 COPY images/pooler/pooler.exs /etc/pooler/pooler.exs

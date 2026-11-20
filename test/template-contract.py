@@ -34,6 +34,20 @@ assert all("latest" not in service["image"] for service in services.values())
 for name in ("gateway", "storage", "studio", "functions"):
     assert "JWT_SECRET" in services[name]["variables"], f"{name} needs JWT_SECRET to derive API keys"
 
+upstream_pins = {
+    "auth": "supabase/gotrue:v2.197.0",
+    "rest": "postgrest/postgrest:v14.18",
+    "realtime-dev": "supabase/realtime:v2.148.3",
+    "meta": "supabase/postgres-meta:v0.100.0",
+}
+for name, image in upstream_pins.items():
+    assert services[name]["image"] == image, f"{name} must match self-hosted/v0.8.4: {services[name]['image']}"
+for name in ("db", "gateway", "functions", "pooler", "storage", "studio"):
+    assert services[name]["image"] == f"ghcr.io/hmseeb/supabase-railway-{name}:v0.8.4-r1", name
+assert "PGRST_APP_SETTINGS_JWT_SECRET" not in services["rest"]["variables"], (
+    "v0.8.4 stopped exposing JWT_SECRET as a database setting"
+)
+
 blob = json.dumps(config)
 assert "—" not in blob, "em dash is forbidden in template copy"
 refs = re.findall(r"\$\{\{([^}]+)\}\}", blob)

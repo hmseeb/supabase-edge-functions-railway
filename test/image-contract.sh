@@ -14,11 +14,11 @@ assert_from() {
 }
 
 assert_from images/db/Dockerfile supabase/postgres:17.6.1.136
-assert_from images/gateway/Dockerfile envoyproxy/envoy:v1.39.0
-assert_from images/functions/Dockerfile supabase/edge-runtime:v1.74.0
-assert_from images/pooler/Dockerfile supabase/supavisor:2.9.5
-assert_from images/storage/Dockerfile supabase/storage-api:v1.60.4
-assert_from images/studio/Dockerfile supabase/studio:2026.08.03-sha-022b374
+assert_from images/gateway/Dockerfile envoyproxy/envoy:v1.39.6
+assert_from images/functions/Dockerfile supabase/edge-runtime:v1.77.9
+assert_from images/pooler/Dockerfile supabase/supavisor:2.9.13
+assert_from images/storage/Dockerfile supabase/storage-api:v1.89.12
+assert_from images/studio/Dockerfile supabase/studio:2026.11.02-sha-a05e7ec
 
 if rg -n '(^|[/:])latest([[:space:]]|$)' "$ROOT/images"; then
   echo "wrapper images must not use latest tags" >&2

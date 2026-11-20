@@ -4,7 +4,7 @@ Supabase is an open source backend platform built around Postgres. This template
 
 ## About Hosting Supabase + Edge Functions
 
-This template follows the official `self-hosted/v0.8.0` Docker snapshot and pins its tested service versions. Railway generates every database, dashboard, and JWT secret. Six thin wrapper images package the configuration files that Docker Compose normally bind-mounts. Matching anon and service-role API keys are derived automatically from one generated JWT secret, so the deploy form has no manual key-generation step.
+This template follows the official `self-hosted/v0.8.4` Docker snapshot and pins its tested service versions. Railway generates every database, dashboard, and JWT secret. Six thin wrapper images package the configuration files that Docker Compose normally bind-mounts. Matching anon and service-role API keys are derived automatically from one generated JWT secret, so the deploy form has no manual key-generation step.
 
 Studio is available through the gateway and protected with generated HTTP Basic Auth. Postgres data and uploaded files each persist on their own Railway volume. The direct database and Supavisor transaction pool both receive TCP endpoints.
 
@@ -29,6 +29,8 @@ The full stack is resource intensive. Supabase documents 4 GB RAM and 2 CPU core
 After deploy, open the gateway domain with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD` from the gateway Variables tab. In Studio, open Project Settings, then API to copy the project URL, anon key, and service-role key.
 
 The first deploy uses email auto-confirm so a real signup and login can be tested without a fake SMTP server. Before production, configure SMTP on Auth, set `GOTRUE_MAILER_AUTOCONFIRM=false`, set your application Site URL and allowed redirects, and close open signup if it is not required.
+
+Sign-up is open to anyone who holds the anon key, and with auto-confirm new accounts are active at once. Studio and the dashboard stay behind Basic Auth, and Auth rejects requests without a valid API key. But the anon key is designed to ship inside client apps, so once your app is public anyone can create an account. If only you should create users, set `GOTRUE_DISABLE_SIGNUP=true` on Auth. You can still add users from Studio under Authentication.
 
 The included `/functions/v1/hello` function proves Edge Runtime is connected. Railway cannot share a writable volume between Studio and Edge Runtime, so function code is changed through the adapter repository. Fork it, add a function directory, build a new image tag, then redeploy both Functions and Studio.
 

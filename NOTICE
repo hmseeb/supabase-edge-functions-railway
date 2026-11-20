@@ -1,8 +1,8 @@
 Supabase + Edge Functions Railway adapter
 
 This product includes files derived from the Supabase repository at
-https://github.com/supabase/supabase, tag self-hosted/v0.8.0, commit
-241bb11c0627f2981746d37033f57dbfa81d29b0.
+https://github.com/supabase/supabase, tag self-hosted/v0.8.4, commit
+189adda99d1b56da55fc5a6ee3f849354aaea92a.
 
 Supabase source files are Copyright Supabase, Inc. and contributors and are
 used under the Apache License, Version 2.0.
