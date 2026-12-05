@@ -23,25 +23,34 @@ def gql(document: str, variables: dict[str, Any] | None = None) -> dict[str, Any
     return rw.gql(document, variables)
 
 
+TEST_WORKSPACE = "d10da65a-297f-4ba4-8cef-2fa9bb45fdef"  # My Projects (BadAaas); Auromations billing is inactive
+
+
 def main() -> None:
+    # usage: deploy_as_stranger.py [DRAFT_TEMPLATE_CODE]  (default: the published template)
     expected_services = set(json.loads(BUILD_SHEET.read_text())["services"])
-    template_state = json.loads(TEMPLATE_STATE.read_text())
+    template_state = (
+        {"code": sys.argv[1]} if len(sys.argv) > 1 else json.loads(TEMPLATE_STATE.read_text())
+    )
     template = gql(
         "query($code: String!) { template(code: $code) { id serializedConfig } }",
         {"code": template_state["code"]},
     )["template"]
-    deployed = gql(
-        """mutation($input: TemplateDeployV2Input!) {
-             templateDeployV2(input: $input) { projectId workflowId }
-           }""",
-        {
-            "input": {
-                "templateId": template["id"],
-                "workspaceId": WORKSPACE,
-                "serializedConfig": template["serializedConfig"],
-            }
-        },
-    )["templateDeployV2"]
+    if len(sys.argv) > 2:  # resume against an already created project
+        deployed = {"projectId": sys.argv[2], "workflowId": ""}
+    else:
+        deployed = gql(
+            """mutation($input: TemplateDeployV2Input!) {
+                 templateDeployV2(input: $input) { projectId workflowId }
+               }""",
+            {
+                "input": {
+                    "templateId": template["id"],
+                    "workspaceId": TEST_WORKSPACE,
+                    "serializedConfig": template["serializedConfig"],
+                }
+            },
+        )["templateDeployV2"]
     project_id = deployed["projectId"]
     print(f"scratch project: {project_id}")
 
@@ -75,18 +84,26 @@ def main() -> None:
         missing = sorted(expected_services - set(services))
         raise RuntimeError(f"template workflow never created: {missing}")
 
-    domains = gql(
-        """query($projectId: String!, $environmentId: String!, $serviceId: String!) {
-             domains(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId) {
-               serviceDomains { domain targetPort }
-             }
-           }""",
-        {
-            "projectId": project_id,
-            "environmentId": environment_id,
-            "serviceId": services["gateway"],
-        },
-    )["domains"]["serviceDomains"]
+    def fetch_domains() -> list[dict[str, Any]]:
+        return gql(
+            """query($projectId: String!, $environmentId: String!, $serviceId: String!) {
+                 domains(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId) {
+                   serviceDomains { domain targetPort }
+                 }
+               }""",
+            {
+                "projectId": project_id,
+                "environmentId": environment_id,
+                "serviceId": services["gateway"],
+            },
+        )["domains"]["serviceDomains"]
+
+    domains: list[dict[str, Any]] = []
+    for _ in range(36):
+        domains = fetch_domains()
+        if domains:
+            break
+        time.sleep(5)
     if len(domains) != 1 or domains[0]["targetPort"] != 8000:
         raise RuntimeError(f"unexpected gateway domains: {domains}")
     origin = f"https://{domains[0]['domain']}"
