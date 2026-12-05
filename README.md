@@ -2,7 +2,7 @@
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/supabase-edge-functions)
 
-A community Railway adapter for the official Supabase self-hosted Docker snapshot `self-hosted/v0.8.4` at commit `189adda99d1b56da55fc5a6ee3f849354aaea92a`.
+A community Railway adapter for the official Supabase self-hosted Docker snapshot `self-hosted/v0.8.6` at commit `2f8824215af42686d6138e24c123eb2577b04d44`.
 
 ## What deploys
 

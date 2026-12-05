@@ -1,4 +1,4 @@
-FROM supabase/studio:2026.11.02-sha-a05e7ec
+FROM supabase/studio:2026.11.30-sha-2135b29
 
 # The pinned upstream image has no Config.User and runs as root.
 RUN if command -v apk >/dev/null 2>&1; then \

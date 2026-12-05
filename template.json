@@ -3,23 +3,23 @@
   "name": "Supabase + Edge Functions",
   "upstream": {
     "repo": "https://github.com/supabase/supabase",
-    "tag": "self-hosted/v0.8.4",
-    "commit": "189adda99d1b56da55fc5a6ee3f849354aaea92a",
-    "released": "2026-11-05",
+    "tag": "self-hosted/v0.8.6",
+    "commit": "2f8824215af42686d6138e24c123eb2577b04d44",
+    "released": "2026-11-30",
     "license": "Apache-2.0",
     "$note": "The stable self-hosted snapshot pins all 11 service images as a tested set. UPSTREAM_VERSION and test/upstream.sha256 make every vendored file auditable."
   },
   "adapter": {
     "repo": "https://github.com/hmseeb/supabase-edge-functions-railway",
-    "tag": "v0.8.4-r1",
+    "tag": "v0.8.6-r1",
     "$note": "Six thin owned images package files that Docker Compose bind-mounts but Railway image services cannot. Auth, REST, Realtime, imgproxy, and postgres-meta stay on the exact upstream images.",
     "images": {
-      "db": "ghcr.io/hmseeb/supabase-railway-db:v0.8.4-r1",
-      "gateway": "ghcr.io/hmseeb/supabase-railway-gateway:v0.8.4-r1",
-      "functions": "ghcr.io/hmseeb/supabase-railway-functions:v0.8.4-r1",
-      "pooler": "ghcr.io/hmseeb/supabase-railway-pooler:v0.8.4-r1",
-      "storage": "ghcr.io/hmseeb/supabase-railway-storage:v0.8.4-r1",
-      "studio": "ghcr.io/hmseeb/supabase-railway-studio:v0.8.4-r1"
+      "db": "ghcr.io/hmseeb/supabase-railway-db:v0.8.6-r1",
+      "gateway": "ghcr.io/hmseeb/supabase-railway-gateway:v0.8.6-r1",
+      "functions": "ghcr.io/hmseeb/supabase-railway-functions:v0.8.6-r1",
+      "pooler": "ghcr.io/hmseeb/supabase-railway-pooler:v0.8.6-r1",
+      "storage": "ghcr.io/hmseeb/supabase-railway-storage:v0.8.6-r1",
+      "studio": "ghcr.io/hmseeb/supabase-railway-studio:v0.8.6-r1"
     }
   },
   "topology": {
@@ -32,7 +32,7 @@
   },
   "services": {
     "db": {
-      "image": "ghcr.io/hmseeb/supabase-railway-db:v0.8.4-r1",
+      "image": "ghcr.io/hmseeb/supabase-railway-db:v0.8.6-r1",
       "variables": {
         "PGDATA": "/var/lib/postgresql/data/pgdata",
         "PGPORT": "5432",
@@ -64,7 +64,7 @@
       "$note": "The wrapper removes lost+found, initializes PGDATA in a subdirectory, bakes the seven official SQL files, and persists /etc/postgresql-custom inside the one attached volume. Empty ANON_KEY and SERVICE_ROLE_KEY are optional migration overrides; wrappers derive both when blank."
     },
     "gateway": {
-      "image": "ghcr.io/hmseeb/supabase-railway-gateway:v0.8.4-r1",
+      "image": "ghcr.io/hmseeb/supabase-railway-gateway:v0.8.6-r1",
       "variables": {
         "PORT": "8000",
         "JWT_SECRET": "${{db.JWT_SECRET}}",
@@ -86,7 +86,7 @@
       "$note": "Envoy differs from upstream only by Railway private DNS hostnames and an unauthenticated direct-response /healthz route. Studio remains Basic Auth protected. The live source project needs one redeploy after its domain is created; template deploys create the domain before first boot."
     },
     "auth": {
-      "image": "supabase/gotrue:v2.197.0",
+      "image": "supabase/gotrue:v2.199.0",
       "variables": {
         "PORT": "9999",
         "GOTRUE_API_HOST": "::",
@@ -117,7 +117,9 @@
         "GOTRUE_MAILER_URLPATHS_RECOVERY": "/auth/v1/verify",
         "GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE": "/auth/v1/verify",
         "GOTRUE_EXTERNAL_PHONE_ENABLED": "false",
-        "GOTRUE_SMS_AUTOCONFIRM": "false"
+        "GOTRUE_SMS_AUTOCONFIRM": "false",
+        "GOTRUE_DB_MAX_POOL_SIZE": "10",
+        "GOTRUE_DB_MAX_IDLE_POOL_SIZE": "10"
       },
       "restartPolicy": "ALWAYS",
       "$note": "Email auto-confirm is on so a fresh deploy has a complete signup journey without a fake SMTP server. The listing tells production deployers to configure SMTP and turn auto-confirm off.",
@@ -139,14 +141,13 @@
         "PGRST_ADMIN_SERVER_PORT": "3001",
         "PGRST_ADMIN_SERVER_HOST": "localhost",
         "PGRST_JWT_SECRET": "${{db.JWT_SECRET}}",
-        "PGRST_DB_USE_LEGACY_GUCS": "false",
         "PGRST_APP_SETTINGS_JWT_EXP": "3600"
       },
       "healthcheckPath": "/",
       "restartPolicy": "ALWAYS"
     },
     "realtime-dev": {
-      "image": "supabase/realtime:v2.148.3",
+      "image": "supabase/realtime:v2.177.1",
       "variables": {
         "PORT": "4000",
         "DB_HOST": "${{db.RAILWAY_PRIVATE_DOMAIN}}",
@@ -160,18 +161,21 @@
         "SECRET_KEY_BASE": "${{db.SECRET_KEY_BASE}}",
         "METRICS_JWT_SECRET": "${{db.JWT_SECRET}}",
         "ERL_AFLAGS": "-proto_dist inet_tcp",
-        "DNS_NODES": "''",
         "RLIMIT_NOFILE": "10000",
         "APP_NAME": "realtime",
         "SEED_SELF_HOST": "true",
         "RUN_JANITOR": "true",
-        "DISABLE_HEALTHCHECK_LOGGING": "true"
+        "DISABLE_HEALTHCHECK_LOGGING": "true",
+        "RELEASE_COOKIE": "${{secret(56, \"0123456789abcdef\")}}",
+        "GEN_RPC_SOCKET_IP": "127.0.0.1",
+        "CLUSTER_STRATEGIES": ""
       },
       "restartPolicy": "ALWAYS",
-      "$note": "The service name must remain realtime-dev. The upstream tenant is seeded with that identifier and Realtime routing depends on it."
+      "$note": "The service name must remain realtime-dev. The upstream tenant is seeded with that identifier and Realtime routing depends on it.",
+      "$note_bump": "2026-12-05: Realtime 2.177.1 expects RELEASE_COOKIE. Upstream v0.8.6 ships an entrypoint that generates one; Railway cannot bind-mount it, so a generated secret variable replaces it (single node, nothing else reads it). GEN_RPC_SOCKET_IP and CLUSTER_STRATEGIES mirror upstream's single-node defaults, DNS_NODES is gone upstream."
     },
     "storage": {
-      "image": "ghcr.io/hmseeb/supabase-railway-storage:v0.8.4-r1",
+      "image": "ghcr.io/hmseeb/supabase-railway-storage:v0.8.6-r1",
       "variables": {
         "PORT": "5000",
         "SERVER_PORT": "5000",
@@ -181,7 +185,6 @@
         "SERVICE_KEY": "${{db.SERVICE_ROLE_KEY}}",
         "AUTH_JWT_SECRET": "${{db.JWT_SECRET}}",
         "DATABASE_URL": "postgres://supabase_storage_admin:${{db.POSTGRES_PASSWORD}}@${{db.RAILWAY_PRIVATE_DOMAIN}}:5432/postgres",
-        "POSTGREST_URL": "http://${{rest.RAILWAY_PRIVATE_DOMAIN}}:3000",
         "STORAGE_PUBLIC_URL": "https://${{gateway.RAILWAY_PUBLIC_DOMAIN}}",
         "REQUEST_ALLOW_X_FORWARDED_PATH": "true",
         "FILE_SIZE_LIMIT": "52428800",
@@ -192,7 +195,8 @@
         "REGION": "stub",
         "ENABLE_IMAGE_TRANSFORMATION": "false",
         "S3_PROTOCOL_ACCESS_KEY_ID": "${{db.S3_PROTOCOL_ACCESS_KEY_ID}}",
-        "S3_PROTOCOL_ACCESS_KEY_SECRET": "${{db.S3_PROTOCOL_ACCESS_KEY_SECRET}}"
+        "S3_PROTOCOL_ACCESS_KEY_SECRET": "${{db.S3_PROTOCOL_ACCESS_KEY_SECRET}}",
+        "UPLOAD_SIGNED_URL_EXPIRATION_TIME": "7200"
       },
       "volume": {
         "mountPath": "/var/lib/storage"
@@ -202,7 +206,7 @@
       "$note": "Objects live on this service's own Railway volume. The wrapper derives ANON_KEY and SERVICE_KEY when the db overrides are blank. GLOBAL_S3_BUCKET, TENANT_ID, and REGION keep upstream's stub values because the file backend never reads them."
     },
     "meta": {
-      "image": "supabase/postgres-meta:v0.100.0",
+      "image": "supabase/postgres-meta:v0.100.1",
       "variables": {
         "PORT": "8080",
         "PG_META_HOST": "::",
@@ -218,7 +222,7 @@
       "restartPolicy": "ALWAYS"
     },
     "functions": {
-      "image": "ghcr.io/hmseeb/supabase-railway-functions:v0.8.4-r1",
+      "image": "ghcr.io/hmseeb/supabase-railway-functions:v0.8.6-r1",
       "variables": {
         "PORT": "9000",
         "JWT_SECRET": "${{db.JWT_SECRET}}",
@@ -236,7 +240,7 @@
       "$note": "The image contains upstream's dispatcher and hello function. Fork the adapter, add function directories, and redeploy Functions plus Studio to add code."
     },
     "studio": {
-      "image": "ghcr.io/hmseeb/supabase-railway-studio:v0.8.4-r1",
+      "image": "ghcr.io/hmseeb/supabase-railway-studio:v0.8.6-r1",
       "variables": {
         "PORT": "3000",
         "HOSTNAME": "::",
@@ -269,7 +273,7 @@
       "$note": "Studio is private behind the gateway's Basic Auth. Its wrapper derives API keys and contains the same read-only Functions tree as Edge Runtime. JWT_SECRET is required by the wrapper's key derivation; upstream Studio itself reads AUTH_JWT_SECRET, so both are set to the same value."
     },
     "pooler": {
-      "image": "ghcr.io/hmseeb/supabase-railway-pooler:v0.8.4-r1",
+      "image": "ghcr.io/hmseeb/supabase-railway-pooler:v0.8.6-r1",
       "variables": {
         "PORT": "4000",
         "POSTGRES_PORT": "5432",
@@ -308,7 +312,7 @@
   "deliberatelyOmitted": {
     "Logflare and Vector": "Optional upstream override. Vector requires the Docker socket and is incompatible with Railway. Railway service logs remain available.",
     "imgproxy and image transformation": "The Storage file backend passes imgproxy local:// paths, so the two processes must share one filesystem. A Railway volume attaches to exactly one service, and the Railway API cannot provision the S3 bucket that would remove the shared-filesystem requirement. Uploads, downloads, signed URLs, and the S3 protocol endpoint all work; only resizing is unavailable. Deployers who need transforms can point Storage at an external S3 provider and add an imgproxy service.",
-    "asymmetric and opaque API keys": "The stable v0.8.4 compose defaults to legacy HS256 keys. Empty override variables keep the documented migration path without forcing six generated values to stay synchronized.",
+    "asymmetric and opaque API keys": "The stable v0.8.6 compose defaults to legacy HS256 keys. Empty override variables keep the documented migration path without forcing six generated values to stay synchronized.",
     "live Studio function editing": "Studio and Edge Runtime cannot share a Railway volume. Function code is immutable and changed through the adapter repository."
   },
   "$published": {
@@ -318,5 +322,6 @@
     "sourceProjectId": "55ef1fe1-74ad-4060-bdfb-aea26ab28b03",
     "publishedAt": "2026-08-30",
     "verifiedOnFreshDeploy": "d84f68ee-6df2-4743-9e4d-99694d302496"
-  }
+  },
+  "$note_bump": "2026-12-05: bumped from the published v0.8.0-r3 (the v0.8.6-r1 prep in git was never built or published) straight to Supabase self-hosted/v0.8.6 (2f88242). Studio 2026.11.30-sha-2135b29, GoTrue 2.199.0, PostgREST 14.18, Realtime 2.177.1, Storage 1.98.7, postgres-meta 0.100.1, Edge Runtime 1.79.2 (--event-worker /home/deno/functions/main/events), Supavisor 2.10.2, Envoy 1.39.6 and Postgres 17.6.1.136 unchanged. Wrapper tag v0.8.6-r1. Gateway cds uses the compose service name 'realtime', mapped to realtime-dev.railway.internal. Evidence: test/*.sh, docker diff v0.8.4..v0.8.6."
 }
